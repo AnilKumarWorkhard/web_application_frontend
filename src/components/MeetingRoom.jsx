@@ -4,7 +4,7 @@ import io from "socket.io-client";
 import SimplePeer from "simple-peer";
 import ChatBox from "./ChatBox";
 
-const socket = io("http://localhost:5000");
+const socket = io(import.meta.env.VITE_API_BASE_URL || "https://web-application-backend.vercel.app");
 
 const MeetingRoom = () => {
   const { id: roomId } = useParams();

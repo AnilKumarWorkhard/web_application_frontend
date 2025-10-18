@@ -3,7 +3,7 @@ import io from 'socket.io-client';
 import Controls from './components/Controls';
 import Chat from './components/Chat';
 
-const SERVER = import.meta.env.VITE_SERVER_URL || 'http://localhost:5000';
+const SERVER = import.meta.env.VITE_API_BASE_URL || 'https://web-application-backend.vercel.app';
 
 export default function Room({ meetingId, name, onLeave }){
   const localVideoRef = useRef();

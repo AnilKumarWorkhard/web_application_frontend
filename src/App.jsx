@@ -7,7 +7,7 @@ export default function App(){
   const [name, setName] = useState('');
 
   const createMeeting = async () => {
-    const res = await fetch(`${import.meta.env.VITE_SERVER_URL || 'http://localhost:5000'}/api/meetings`, {
+  const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/meetings`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' }
     });

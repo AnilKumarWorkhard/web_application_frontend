@@ -7,7 +7,7 @@ const Home = () => {
   const navigate = useNavigate();
 
   const createMeeting = async () => {
-    const { data } = await axios.post("http://localhost:5000/api/create-meeting");
+  const { data } = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/api/create-meeting`);
     navigate(`/room/${data.meetingId}`);
   };
 
