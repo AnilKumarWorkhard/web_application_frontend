@@ -1,0 +1,47 @@
+name: Deploy Agent Contract Lab
+on:
+  push:
+    paths:
+      - "hackathons/agent-contract-lab/**"
+      - ".github/workflows/agent-contract-lab-pages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          path: upstream-agentic-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Build network and copy runtime
+        run: |
+          SITE="hackathons/agent-contract-lab"
+          cp -R upstream-agentic-web/skills/agentify-website/runtime "$SITE/runtime"
+          node upstream-agentic-web/skills/agentify-website/scripts/build_network.mjs "$SITE/contract_lab.hocon" --manifest "$SITE/agent-manifest.json"
+          mkdir -p _site
+          cp -R hackathons _site/
+          cp -R upstream-agentic-web/conformance _site/conformance
+          cp -R upstream-agentic-web/skills/agentify-website/scripts _site/agentic-web-scripts
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
