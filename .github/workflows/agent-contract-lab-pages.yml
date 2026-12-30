@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Test contract validator
+        run: node --test hackathons/agent-contract-lab/tests/*.test.js
       - name: Build network and copy runtime
         run: |
           SITE="hackathons/agent-contract-lab"
