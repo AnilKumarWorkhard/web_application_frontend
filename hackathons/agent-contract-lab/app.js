@@ -1,1 +1,73 @@
-const samples={travel:{title:"Valid travel handoff",payload:{destination:"Pondicherry",start_date:"2027-02-10",nights:2,travelers:2,preferences:["quiet","walkable"]}},private:{title:"Private context leak",payload:{destination:"Pondicherry",start_date:"2027-02-10",nights:2,travelers:2,private_context:{account_token:"demo-secret-token"}}},drift:{title:"Schema drift",payload:{destination:"Pondicherry",nights:"two",travelers:0,unexpected_admin:true}}};const schema={required:["destination","start_date","nights","travelers"],types:{destination:"string",start_date:"date",nights:"integer",travelers:"integer",preferences:"array"}};let active="travel";const input=document.querySelector("#payload");function check(v){const e=[];if(!v||typeof v!=="object"||Array.isArray(v))return["Payload must be a JSON object."];for(const k of schema.required)if(!(k in v))e.push("Missing required property: "+k);for(const k of Object.keys(v))if(!(k in schema.types)&&k!=="private_context")e.push("Unexpected property: "+k);for(const [k,t] of Object.entries(schema.types)){if(!(k in v))continue;if(t==="string"&&typeof v[k]!=="string")e.push(k+" must be a string.");if(t==="date"&&(typeof v[k]!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(v[k])))e.push(k+" must use YYYY-MM-DD.");if(t==="integer"&&(!Number.isInteger(v[k])||v[k]<1))e.push(k+" must be a positive integer.");if(t==="array"&&!Array.isArray(v[k]))e.push(k+" must be an array.");}if(v.private_context&&Object.keys(v.private_context).length)e.push("Privacy policy blocked private_context: no fields are allow-listed for this peer.");return e}function render(e){const report=document.querySelector("#report");report.innerHTML="";const checks=[["Required fields",!e.some(x=>x.startsWith("Missing"))],["Types and constraints",!e.some(x=>x.includes("must be"))],["Unknown properties",!e.some(x=>x.startsWith("Unexpected"))],["Private context",!e.some(x=>x.startsWith("Privacy"))]];for(const [n,ok] of checks){const d=document.createElement("div");d.className="check "+(ok?"pass":"fail");const b=document.createElement("b");b.textContent=(ok?"✓ PASS · ":"✕ BLOCK · ")+n;const p=document.createElement("div");p.textContent=ok?"Check passed.":e.filter(x=>n==="Required fields"?x.startsWith("Missing"):n==="Types and constraints"?x.includes("must be"):n==="Unknown properties"?x.startsWith("Unexpected"):x.startsWith("Privacy")).join(" ");d.append(b,p);report.append(d)}if(e.length){const d=document.createElement("div");d.className="check fail";d.textContent=e.join(" ");report.append(d)}}function validate(){let v;try{v=JSON.parse(input.value)}catch(err){document.querySelector("#validation").textContent="Invalid JSON: "+err.message;document.querySelector("#validation").className="result fail";return{ok:false,errors:["Invalid JSON"]}}const errors=check(v);const box=document.querySelector("#validation");box.textContent=errors.length?"Contract rejected · "+errors.length+" blocking issue(s).":"Contract passed · payload matches the request contract.";box.className="result "+(errors.length?"fail":"");render(errors);return{ok:!errors.length,errors,policy:"deny-by-default",schemaVersion:"0.1.0"}}function choose(k){active=k;input.value=JSON.stringify(samples[k].payload,null,2);document.querySelectorAll(".scenario").forEach(x=>x.classList.toggle("active",x.dataset.case===k));document.querySelector("#validation").textContent="Ready to validate.";document.querySelector("#validation").className="result";document.querySelector("#report").textContent="Run a test to see the validation results."}document.querySelectorAll(".scenario").forEach(x=>x.addEventListener("click",()=>choose(x.dataset.case)));document.querySelector("#validate").addEventListener("click",validate);document.querySelector("#reset").addEventListener("click",()=>choose(active));choose("travel");export const App={page:{getContractCatalog(){return{name:"Agent Contract Lab",version:"0.1.0",schema,scenarios:Object.entries(samples).map(([id,s])=>({id,title:s.title,payload:s.payload})),privacyPolicy:"private_context is deny-by-default; no fields are allow-listed."}},validateContract(args){let v=args.payload;try{if(typeof v==="string")v=JSON.parse(v)}catch(e){return{ok:false,errors:["Invalid JSON: "+e.message]}}const errors=check(v);return{ok:!errors.length,errors,policy:"deny-by-default",schemaVersion:"0.1.0"}}}};
+import { CONTRACT_SAMPLES, getContractCatalog, validatePayload } from "./contract-validator.js";
+
+let activeScenario = "travel";
+const input = document.querySelector("#payload");
+
+function renderReport(result) {
+  const report = document.querySelector("#report");
+  report.innerHTML = "";
+  const groups = [
+    ["Required fields", error => error.startsWith("Missing required")],
+    ["Types and constraints", error => error.includes("must be")],
+    ["Unknown properties", error => error.startsWith("Unexpected property")],
+    ["Private context", error => error.startsWith("Privacy policy")]
+  ];
+
+  for (const [label, matches] of groups) {
+    const failures = result.errors.filter(matches);
+    const card = document.createElement("div");
+    card.className = "check " + (failures.length ? "fail" : "pass");
+    const heading = document.createElement("b");
+    heading.textContent = (failures.length ? "✕ BLOCK · " : "✓ PASS · ") + label;
+    const detail = document.createElement("div");
+    detail.textContent = failures.length ? failures.join(" ") : "Check passed.";
+    card.append(heading, detail);
+    report.append(card);
+  }
+
+  const otherErrors = result.errors.filter(error => !groups.some(([, matches]) => matches(error)));
+  for (const error of otherErrors) {
+    const card = document.createElement("div");
+    card.className = "check fail";
+    card.textContent = error;
+    report.append(card);
+  }
+}
+
+function chooseScenario(key) {
+  activeScenario = key;
+  input.value = JSON.stringify(CONTRACT_SAMPLES[key].payload, null, 2);
+  document.querySelectorAll(".scenario").forEach(button => {
+    button.classList.toggle("active", button.dataset.case === key);
+  });
+  document.querySelector("#validation").textContent = "Ready to validate.";
+  document.querySelector("#validation").className = "result";
+  document.querySelector("#report").textContent = "Run a test to see the validation results.";
+}
+
+function validateCurrentPayload() {
+  const result = validatePayload(input.value);
+  const box = document.querySelector("#validation");
+  box.textContent = result.ok
+    ? "Contract passed · payload matches the request contract."
+    : "Contract rejected · " + result.errors.length + " blocking issue(s).";
+  box.className = "result " + (result.ok ? "" : "fail");
+  renderReport(result);
+  return result;
+}
+
+document.querySelectorAll(".scenario").forEach(button => {
+  button.addEventListener("click", () => chooseScenario(button.dataset.case));
+});
+document.querySelector("#validate").addEventListener("click", validateCurrentPayload);
+document.querySelector("#reset").addEventListener("click", () => chooseScenario(activeScenario));
+chooseScenario("travel");
+
+export const App = {
+  page: {
+    getContractCatalog,
+    validateContract(args) {
+      return validatePayload(args.payload);
+    }
+  }
+};
