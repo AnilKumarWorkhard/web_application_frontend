@@ -47,3 +47,18 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  conformance:
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          path: upstream-agentic-web
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: browser-actions/setup-chrome@v1
+      - name: Run official Open Agentic Web conformance check
+        run: node upstream-agentic-web/conformance/check_site.mjs https://anilkumarworkhard.github.io/web_application_frontend/hackathons/agent-contract-lab/ --scripted-only --json
